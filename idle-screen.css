@@ -1,0 +1,28 @@
+#idle-screen {
+  position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
+  box-sizing:border-box; border:0; overflow:auto; overscroll-behavior:contain; padding:clamp(20px,7vw,100px);
+  color:#e7f2ff; background:#09208d; font:clamp(13px,2.1vw,21px)/1.45 ui-monospace, monospace;
+}
+#idle-screen::backdrop { background:#09208d; }
+.idle-report { max-width:42ch; border-left:3px solid #61b7ff; padding:0 0 0 18px; }
+.idle-report h2 { font-size:1.15em; line-height:1.2; margin:0 0 1.3em; }
+.idle-report p { margin:0 0 1.25em; }
+.idle-code { color:#a6e2fc; letter-spacing:.08em; }
+.idle-interference {
+  position:absolute; inset:0; pointer-events:none; opacity:.34;
+  background:repeating-linear-gradient(0deg,#06092966 0 1px,transparent 1px 3px);
+}
+.idle-interference::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(transparent 24%,#83e3ff66 24.5%,transparent 26%,transparent 69%,#040c5666 70%,transparent 73%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .idle-interference::after { animation:idle-tuning 4s steps(2) infinite; }
+  .idle-report { animation:idle-jitter 5.7s steps(1) infinite; }
+}
+@keyframes idle-tuning { 0% { transform:translateY(-28%); } 100% { transform:translateY(37%); } }
+@keyframes idle-jitter {
+  0%,38%,44%,79%,86% { transform:none; text-shadow:none; }
+  40%,83% { transform:translateX(3px); text-shadow:-2px 0 #28bac6,2px 0 #9259de; }
+  42%,85% { transform:translateX(-2px); }
+}

@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nenesticker XP</title>
+  <link rel="canonical" href="https://nenesashka.github.io/nenesticker-xp/">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Nenesticker XP">
+  <meta property="og:url" content="https://nenesashka.github.io/nenesticker-xp/">
+  <meta property="og:image" content="https://nenesashka.github.io/nenesticker-xp/assets/social-preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="967">
+  <meta property="og:image:alt" content="Nenesticker XP editing a halftone photo with pink and blue stickers.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#17409b">
+  <link rel="icon" href="./assets/nakleyka-icon.png">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./desktop.css">
+  <link rel="stylesheet" href="./polish.css?v=tray-1">
+  <link rel="stylesheet" href="./retro.css">
+  <link rel="stylesheet" href="./fit.css?v=split-2">
+  <link rel="stylesheet" href="./mix.css?v=gallery-3">
+  <link rel="stylesheet" href="./xp-loading.css?v=2">
+  <link rel="stylesheet" href="./animation-effects.css?v=2">
+  <style>
+    html[data-starting] .desktop > *,
+    html[data-starting] .taskbar,
+    html[data-starting]:not([dir]) #xp-wait-message { visibility: hidden; }
+  </style>
+  <script>
+    // Keep the wallpaper and XP progress window visible, but not untranslated UI.
+    document.documentElement.setAttribute('data-starting', '');
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.removeAttribute('data-starting');
+    }, {once: true});
+  </script>
+  <script type="module" src="./i18n.js?v=xp-ops-1"></script>
+  <script type="module" src="./app.js?v=editor-36"></script>
+  <script type="module" src="./desktop.js?v=xp-ops-1"></script>
+  <script type="module" src="./sounds.js?v=xp-ops-1"></script>
+  <script type="module" src="./retro.js?v=2"></script>
+  <script type="module" src="./workspace.js?v=split-1"></script>
+  <link rel="stylesheet" href="./idle-screen.css?v=2">
+  <script type="module" src="./idle-screen.js?v=2"></script>
+</head>
+<body>
+  <div id="xp-wait" class="xp-wait-layer">
+    <section class="window desktop-dialog xp-wait-window">
+      <header class="titlebar" aria-hidden="true">
+        <h2><span class="desktop-icon icon-app" aria-hidden="true"></span>Nenesticker XP</h2>
+      </header>
+      <div class="dialog-body xp-wait-body" role="status" aria-live="polite">
+        <span id="xp-wait-message">Загрузка…</span>
+        <span class="xp-wait-track" aria-hidden="true"><span class="xp-wait-blocks"></span></span>
+      </div>
+    </section>
+  </div>
+  <noscript><style>#xp-wait { display:none }</style></noscript>
+  <div class="desktop">
+    <nav class="shortcuts" aria-label="Ярлыки рабочего стола">
+      <button type="button" class="shortcut editor-shortcut" data-desktop-action="editor" hidden>
+        <span class="desktop-icon tile-icon icon-app" aria-hidden="true"></span><span>Nenesticker XP</span>
+      </button>
+      <button type="button" class="shortcut" data-desktop-action="examples">
+        <span class="desktop-icon tile-icon icon-folder" aria-hidden="true"></span><span>Примеры</span>
+      </button>
+      <button type="button" class="shortcut" data-desktop-action="about">
+        <span class="desktop-icon tile-icon icon-info" aria-hidden="true"></span><span>О проекте</span>
+      </button>
+    </nav>
+    <main class="shell">
+    <section id="editor" class="window" aria-labelledby="title">
+      <header class="titlebar editor-titlebar" id="editor-titlebar">
+        <h1 id="title" tabindex="-1"><span class="desktop-icon icon-app" aria-hidden="true"></span>Nenesticker XP</h1>
+        <div class="window-buttons">
+          <button type="button" class="frame-button" id="minimize" aria-label="Свернуть" title="Свернуть"><span class="glyph-min" aria-hidden="true"></span></button>
+          <button type="button" class="frame-button" id="maximize" aria-label="Развернуть" title="Развернуть" aria-pressed="false"><span class="glyph-max" aria-hidden="true"></span></button>
+          <button type="button" class="frame-button frame-close" id="close-editor" aria-label="Закрыть окно" title="Закрыть окно"><span class="glyph-close" aria-hidden="true"></span></button>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <div class="file-tools">
+          <button type="button" class="button tool-button" id="open-photo" aria-label="Открыть фото"><span class="desktop-icon icon-folder" aria-hidden="true"></span><span class="action-wide">Открыть фото…</span><span class="action-compact" aria-hidden="true">Открыть…</span></button>
+          <button type="button" class="button icon-button" id="paste-photo" aria-label="Вставить фото из буфера" title="Вставить фото из буфера (Ctrl/⌘ V)"><span class="paste-icon" aria-hidden="true"></span></button>
+          <div class="history-tools" role="group" aria-label="История правок">
+            <button type="button" id="undo" class="button icon-button" aria-label="Отменить действие" title="Отменить действие (Ctrl/⌘ Z)" disabled><span class="history-icon" aria-hidden="true"></span></button>
+            <button type="button" id="redo" class="button icon-button" aria-label="Вернуть действие" title="Вернуть действие (Ctrl/⌘ Shift Z)" disabled><span class="history-icon redo-icon" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <input type="file" id="upload" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" hidden>
+        <div class="export">
+          <div class="select-frame format-frame">
+            <select id="format" aria-label="Формат файла" hidden><option>PNG</option><option>JPG</option><option>GIF</option></select>
+            <button type="button" class="button" id="format-button" aria-label="Формат файла: PNG" aria-haspopup="menu" aria-expanded="false" aria-controls="format-menu">PNG</button>
+            <div id="format-menu" class="format-menu" role="menu" aria-label="Формат файла" hidden>
+              <button type="button" role="menuitemradio" data-format="PNG" aria-checked="true">PNG</button>
+              <button type="button" role="menuitemradio" data-format="JPG" aria-checked="false">JPG</button>
+              <button type="button" role="menuitemradio" data-format="GIF" aria-checked="false">GIF</button>
+            </div>
+          </div>
+          <button type="button" id="copy-image" class="button icon-button" aria-label="Скопировать коллаж" title="Скопировать коллаж" disabled><span class="copy-icon" aria-hidden="true"></span></button>
+          <button type="button" id="download" class="button primary tool-button" aria-label="Скачать" title="Скачать" disabled><span class="desktop-icon icon-disk" aria-hidden="true"></span><span class="download-label">Скачать</span></button>
+        </div>
+      </div>
+
+      <div class="mobile-workspace" role="group" aria-label="Рабочая область">
+        <button type="button" class="button" id="workspace-canvas" aria-controls="workbench" aria-pressed="false">Холст</button>
+        <button type="button" class="button" id="workspace-settings" aria-controls="controls" aria-pressed="true">Настройки</button>
+      </div>
+      <div class="editor" data-workspace="settings">
+        <div class="workbench" id="workbench">
+          <div class="board" id="board">
+            <div class="art" id="art">
+              <canvas id="preview" role="img" aria-label="Предпросмотр коллажа" hidden></canvas>
+              <canvas id="mask-preview" aria-hidden="true"></canvas>
+              <span id="brush-ring" aria-hidden="true" hidden></span>
+              <canvas id="manual-preview" aria-label="Правка наклеек. Стрелки перемещают выбранный элемент." tabindex="-1" hidden></canvas>
+            </div>
+            <span class="drop-message">Отпустите фото</span>
+          </div>
+          <div class="viewbar">
+            <div class="view-controls">
+              <label class="checkbox"><input type="checkbox" id="original" disabled> Исходник</label>
+              <button type="button" id="manual-toggle" class="button" aria-pressed="false" aria-controls="manual-tools" disabled>Правка</button>
+            </div>
+            <span id="dimensions"></span>
+          </div>
+          <div id="manual-tools" class="manual-tools" hidden>
+            <div class="manual-select">
+              <button type="button" id="previous-sticker" class="button icon-button" aria-label="Предыдущий элемент" title="Предыдущий элемент"><span class="mini-arrow left" aria-hidden="true"></span></button>
+              <button type="button" id="next-sticker" class="button icon-button" aria-label="Следующий элемент" title="Следующий элемент"><span class="mini-arrow right" aria-hidden="true"></span></button>
+              <span id="manual-status" role="status">Выберите элемент на холсте</span>
+            </div>
+            <label class="manual-angle" for="manual-angle">Поворот <input type="range" id="manual-angle" min="-180" max="180" value="0" disabled><output for="manual-angle" id="manual-angle-value">0°</output></label>
+            <div class="manual-actions">
+              <button type="button" id="pin-sticker" class="button" aria-pressed="false" disabled>Закрепить</button>
+              <button type="button" id="delete-sticker" class="button" disabled>Удалить</button>
+            </div>
+          </div>
+          <div id="status" role="status" class="status" hidden></div>
+        </div>
+
+        <aside class="controls" id="controls" aria-label="Настройки коллажа">
+          <div class="control-content">
+          <div class="settings-tabs">
+            <div class="tab-list" role="tablist" aria-label="Элементы коллажа">
+              <button type="button" id="plates-tab" role="tab" aria-selected="true" aria-controls="plates-panel">Текст</button>
+              <button type="button" id="images-tab" role="tab" aria-selected="false" aria-controls="images-panel" tabindex="-1">Медиа</button>
+              <button type="button" id="layout-tab" role="tab" aria-selected="false" aria-controls="layout-panel" tabindex="-1">Схема</button>
+              <button type="button" id="mask-tab" role="tab" aria-selected="false" aria-controls="mask-panel" tabindex="-1">Силуэт</button>
+              <button type="button" id="effects-tab" role="tab" aria-selected="false" aria-controls="effects-panel" tabindex="-1">Эффекты</button>
+            </div>
+
+            <div id="plates-panel" class="tab-panel" role="tabpanel" aria-labelledby="plates-tab">
+              <label class="field" for="phrase">Надписи</label>
+              <div id="phrase-list" class="phrase-list" aria-label="Выбрать надпись" hidden></div>
+              <div class="phrase-entry">
+                <input id="phrase" type="text" maxlength="36" value="swag" autocomplete="off" spellcheck="false">
+                <button type="button" class="button" id="add-phrase" aria-label="Добавить надпись" title="Добавить надпись">+</button>
+                <button type="button" class="button" id="remove-phrase" aria-label="Удалить надпись" title="Удалить надпись" hidden>×</button>
+              </div>
+              <fieldset class="xp-group text-mix">
+                <legend>Доля надписей</legend>
+                <label class="slider" for="loose-share"><span>Без плашки</span><input type="range" id="loose-share" min="0" max="100" value="0"><output for="loose-share"></output></label>
+                <label class="slider" for="stencil-share" title="Доля прозрачных букв среди надписей на плашках"><span>Прозрачные буквы</span><input type="range" id="stencil-share" min="0" max="100" value="0"><output for="stencil-share"></output></label>
+                <label class="checkbox"><input type="checkbox" id="uniform-text"> Одинаковый размер букв</label>
+              </fieldset>
+
+              <fieldset class="xp-group">
+                <legend>Цвета</legend>
+                <div class="palette" data-palette="ink">
+                  <span id="ink-label">Плашки</span>
+                  <div class="swatches" role="group" aria-labelledby="ink-label"><input id="ink" type="color" value="#ff3424" aria-label="Цвет плашки 1"></div>
+                  <button type="button" class="button palette-add" id="add-ink" aria-label="Добавить цвет плашки" title="Добавить цвет плашки">+</button>
+                </div>
+                <div class="palette" data-palette="letters">
+                  <span id="letters-label">Буквы</span>
+                  <div class="swatches" role="group" aria-labelledby="letters-label"><input id="letters" type="color" value="#fff43a" aria-label="Цвет букв 1"></div>
+                  <button type="button" class="button palette-add" id="add-letters" aria-label="Добавить цвет букв" title="Добавить цвет букв">+</button>
+                </div>
+              </fieldset>
+
+              <div class="sliders">
+                <label class="slider" for="rounding"><span>Скругление</span><input type="range" id="rounding" min="0" max="100" value="0"><output for="rounding"></output></label>
+              </div>
+            </div>
+
+            <div id="images-panel" class="tab-panel" role="tabpanel" aria-labelledby="images-tab" hidden>
+              <div class="actions media-actions">
+                <button type="button" id="add-images" class="button">Добавить картинки…</button>
+                <button type="button" id="paste-media" class="button icon-button" aria-label="Paste image"><span class="paste-icon" aria-hidden="true"></span></button>
+              </div>
+              <input type="file" id="image-files" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" multiple hidden>
+              <p id="image-status" class="image-status" role="status">До 8 картинок. PNG сохраняет прозрачность.</p>
+              <div id="image-list" class="image-list" aria-label="Загруженные картинки" hidden></div>
+              <label class="slider" for="image-share"><span>Доля картинок</span><input type="range" id="image-share" min="0" max="100" value="26" disabled><output for="image-share"></output></label>
+              <label class="checkbox"><input type="checkbox" id="uniform-images"> Одинаковый размер картинок</label>
+            </div>
+            <div id="layout-panel" class="tab-panel" role="tabpanel" aria-labelledby="layout-tab" hidden>
+          <fieldset class="xp-group composition">
+            <legend>Расположение</legend>
+            <div class="sliders">
+              <label class="slider" for="density"><span>Плотность</span><input type="range" id="density" min="8" max="100" value="67"><output for="density"></output></label>
+              <label class="slider" for="size"><span>Размер</span><input type="range" id="size" min="20" max="100" value="50"><output for="size"></output></label>
+              <label class="slider" for="angle"><span>Углы</span><input type="range" id="angle" min="0" max="85" value="58" aria-label="Разброс углов"><output for="angle"></output></label>
+              <label class="slider" for="overhang"><span>За контур</span><input type="range" id="overhang" min="0" max="100" value="42" aria-label="Выход за контур"><output for="overhang"></output></label>
+
+            </div>
+          </fieldset>
+
+            </div>
+            <div id="mask-panel" class="tab-panel" role="tabpanel" aria-labelledby="mask-tab" hidden>
+          <details class="mask-tools">
+            <summary>Править маску</summary>
+            <div class="choices">
+              <label class="choice"><input type="radio" name="brush" value="add" checked> Добавить</label>
+              <label class="choice"><input type="radio" name="brush" value="erase"> Убрать</label>
+            </div>
+            <label class="slider" for="brush-size"><span>Кисть</span><input type="range" id="brush-size" min="2" max="22" value="7" aria-label="Размер кисти"><output for="brush-size"></output></label>
+            <div class="actions mask-actions">
+              <button type="button" id="invert-mask" class="button" disabled>Инвертировать выделение</button>
+              <button type="button" id="auto-mask" class="button">Вернуть автовыделение</button>
+              <button type="button" id="show-canvas" class="button">Править на холсте</button>
+            </div>
+          </details>
+            </div>
+            <div id="effects-panel" class="tab-panel" role="tabpanel" aria-labelledby="effects-tab" hidden>
+              <fieldset class="xp-group blend-settings">
+                <legend>Режим наложения</legend>
+                <div><span>Текст</span><button type="button" class="button blend-picker" id="text-blend" aria-haspopup="dialog" aria-controls="blend-dialog">Обычный</button></div>
+                <div><span>Картинки</span><button type="button" class="button blend-picker" id="image-blend" aria-haspopup="dialog" aria-controls="blend-dialog">Обычный</button></div>
+              </fieldset>
+              <fieldset class="xp-group"><legend>Фактура</legend>
+              <label class="slider" for="grain"><span>Зерно</span><input type="range" id="grain" min="0" max="100" value="12"><output for="grain"></output></label>
+              </fieldset>
+              <fieldset class="xp-group anim-effect">
+                <legend data-anim-label="stop">Стоп-моушен</legend>
+                <label class="checkbox"><input type="checkbox" id="anim-stop"><span data-anim-label="motionOn">Двигать надписи и фото</span></label>
+                <div id="anim-stop-controls" class="anim-controls" hidden>
+                  <label class="slider"><span data-anim-label="fps">Кадры/с</span><input type="range" id="anim-fps" min="2" max="12" value="6"><output for="anim-fps"></output></label>
+                  <label class="slider"><span data-anim-label="motion">Размах</span><input type="range" id="anim-motion" min="0" max="100" value="28"><output for="anim-motion"></output></label>
+                </div>
+              </fieldset>
+              <fieldset class="xp-group anim-effect">
+                <legend data-anim-label="color">Смена цветов</legend>
+                <label class="checkbox"><input type="checkbox" id="anim-color"><span data-anim-label="colorOn">Менять цвета</span></label>
+                <div id="anim-color-controls" class="anim-controls" hidden>
+                  <div class="choices anim-targets">
+                    <label class="checkbox"><input type="checkbox" id="anim-letters" checked><span data-anim-label="letters">Буквы</span></label>
+                    <label class="checkbox"><input type="checkbox" id="anim-plates" checked><span data-anim-label="plates">Плашки</span></label>
+                    <label class="checkbox"><input type="checkbox" id="anim-cutouts" checked><span data-anim-label="cutouts">Вырезки</span></label>
+                  </div>
+                  <label class="checkbox"><input type="checkbox" id="anim-palette"><span data-anim-label="palette">Резко, по палитре</span></label>
+                  <small id="anim-palette-hint" data-anim-label="paletteHint" hidden>Цвета из вкладки «Текст»</small>
+                  <label class="checkbox"><input type="checkbox" id="anim-stencil"><span data-anim-label="stencil">Чередовать вырезанные и обычные буквы</span></label>
+                  <label class="slider" id="anim-hue-control"><span data-anim-label="hue">Сдвиг тона</span><input type="range" id="anim-hue" min="0" max="360" step="5" value="75"><output for="anim-hue"></output></label>
+                  <label class="slider"><span data-anim-label="speed">Скорость</span><input type="range" id="anim-cycles" min="1" max="3" value="1"><output for="anim-cycles"></output></label>
+                </div>
+              </fieldset>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="button" id="shuffle">Перемешать</button>
+            <button type="button" class="button" id="reset">Сбросить</button>
+          </div>
+
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    </main>
+  </div>
+
+  <aside class="desktop-menu" id="desktop-menu" aria-label="Меню рабочего стола" hidden>
+    <div class="menu-caption">Рабочий стол</div>
+    <button type="button" id="menu-editor" class="menu-mobile-link" data-desktop-action="editor" hidden><span class="desktop-icon icon-app" aria-hidden="true"></span>Nenesticker XP</button>
+    <button type="button" class="menu-mobile-link" data-desktop-action="examples"><span class="desktop-icon icon-gallery" aria-hidden="true"></span>Примеры</button>
+    <button type="button" class="menu-mobile-link" data-desktop-action="about"><span class="desktop-icon icon-info" aria-hidden="true"></span>О проекте</button>
+      <button type="button" id="screen-toggle" role="switch" aria-checked="true"><span class="desktop-icon icon-screen" aria-hidden="true"></span>Эффекты экрана</button>
+    <button type="button" id="wallpaper-toggle" role="switch" aria-checked="true"><span class="desktop-icon icon-wallpaper" aria-hidden="true"></span>Обои рабочего стола</button>
+  </aside>
+
+  <nav class="taskbar" aria-label="Панель задач">
+    <button type="button" id="start-button" class="start-button" aria-expanded="false" aria-controls="desktop-menu">
+      <span class="desktop-icon icon-app" aria-hidden="true"></span>Меню
+    </button>
+    <button type="button" id="editor-task" class="task-button" aria-pressed="true" aria-controls="editor">
+      <span class="desktop-icon icon-app" aria-hidden="true"></span><span class="task-label">Nenesticker XP</span>
+    </button>
+    <div class="tray">
+      <div class="language-frame">
+        <button type="button" id="language-button" aria-label="Язык интерфейса" title="Язык интерфейса" aria-haspopup="menu" aria-expanded="false" aria-controls="language-menu"><span class="language-flag" data-flag="en" aria-hidden="true"></span><span id="language-code">EN</span></button>
+        <div id="language-menu" class="format-menu" role="menu" aria-label="Язык интерфейса" hidden>
+          <button type="button" role="menuitemradio" data-language-option="en" aria-checked="true" lang="en"><span class="language-flag" data-flag="en" aria-hidden="true"></span><span class="language-name" dir="auto">English</span></button>
+          <button type="button" role="menuitemradio" data-language-option="ru" aria-checked="false" lang="ru"><span class="language-flag" data-flag="ru" aria-hidden="true"></span><span class="language-name" dir="auto">Русский</span></button>
+          <button type="button" role="menuitemradio" data-language-option="es" aria-checked="false" lang="es"><span class="language-flag" data-flag="es" aria-hidden="true"></span><span class="language-name" dir="auto">Español</span></button>
+          <button type="button" role="menuitemradio" data-language-option="fr" aria-checked="false" lang="fr"><span class="language-flag" data-flag="fr" aria-hidden="true"></span><span class="language-name" dir="auto">Français</span></button>
+          <button type="button" role="menuitemradio" data-language-option="uk" aria-checked="false" lang="uk"><span class="language-flag" data-flag="uk" aria-hidden="true"></span><span class="language-name" dir="auto">Українська</span></button>
+          <button type="button" role="menuitemradio" data-language-option="ja" aria-checked="false" lang="ja"><span class="language-flag" data-flag="ja" aria-hidden="true"></span><span class="language-name" dir="auto">日本語</span></button>
+          <button type="button" role="menuitemradio" data-language-option="zh" aria-checked="false" lang="zh"><span class="language-flag" data-flag="zh" aria-hidden="true"></span><span class="language-name" dir="auto">简体中文</span></button>
+          <button type="button" role="menuitemradio" data-language-option="ko" aria-checked="false" lang="ko"><span class="language-flag" data-flag="ko" aria-hidden="true"></span><span class="language-name" dir="auto">한국어</span></button>
+          <button type="button" role="menuitemradio" data-language-option="de" aria-checked="false" lang="de"><span class="language-flag" data-flag="de" aria-hidden="true"></span><span class="language-name" dir="auto">Deutsch</span></button>
+          <button type="button" role="menuitemradio" data-language-option="ar" aria-checked="false" lang="ar" dir="rtl"><span class="language-flag" data-flag="ar" aria-hidden="true"></span><span class="language-name" dir="auto">العربية</span></button>
+        </div>
+      </div>
+      <button type="button" id="sound" class="tray-button" aria-label="Звуки интерфейса" aria-pressed="true" title="Выключить звуки"><svg class="speaker" width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" focusable="false"><path fill="currentColor" d="M1 4h3l4-3v10L4 8H1z"/><path class="speaker-waves" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" d="M10 4a3 3 0 0 1 0 4m2-6a5.7 5.7 0 0 1 0 8"/><path class="speaker-muted" fill="none" stroke="#ffbc8f" stroke-width="1.35" stroke-linecap="round" d="m10.5 4 4 4m0-4-4 4"/></svg></button>
+      <time id="clock"></time>
+    </div>
+  </nav>
+
+  <dialog id="examples" class="window desktop-dialog examples" aria-labelledby="examples-title">
+    <header class="titlebar">
+      <h2 id="examples-title"><span class="desktop-icon icon-gallery" aria-hidden="true"></span>Примеры</h2>
+      <form method="dialog"><button class="frame-button frame-close" aria-label="Закрыть примеры" title="Закрыть примеры"><span class="glyph-close" aria-hidden="true"></span></button></form>
+    </header>
+    <div class="dialog-body">
+      <div id="gallery" class="gallery"></div>
+    </div>
+  </dialog>
+
+  <dialog id="about" class="window desktop-dialog about-window" aria-labelledby="about-title">
+    <header class="titlebar">
+      <h2 id="about-title"><span class="desktop-icon icon-info" aria-hidden="true"></span>О проекте</h2>
+      <form method="dialog"><button class="frame-button frame-close" aria-label="Закрыть сведения" title="Закрыть сведения"><span class="glyph-close" aria-hidden="true"></span></button></form>
+    </header>
+    <div class="dialog-body about-content identity">
+      <button type="button" class="portrait-frame" id="portrait-loop" aria-label="Воспроизвести видео" autofocus>
+        <video id="profile-video" src="./assets/profile-loop.mp4?v=seamless" preload="none" muted loop playsinline aria-hidden="true"></video>
+        <canvas id="profile-pixels" width="112" height="126" aria-hidden="true"></canvas>
+        <span class="xp-wait-portrait" id="xp-wait-portrait" aria-hidden="true" hidden>
+          <span class="xp-wait-track"><span class="xp-wait-blocks"></span></span>
+        </span>
+      </button>
+      <div class="identity-info">
+        <strong class="identity-name">Сашка<br>Ненесашка</strong>
+        <p>Графический дизайнер, студент Центрального университета.</p>
+        <p>Nenesticker XP — учебный проект из блока «Нейросети» курса «Инструменты дизайнера».</p>
+        <nav class="contact-links" aria-label="Контакты">
+          <a class="button contact-link" href="https://t.me/nenesashka" target="_blank" rel="noopener noreferrer"><span class="social-icon social-telegram" aria-hidden="true"></span>Telegram</a>
+          <a class="button contact-link" href="https://www.instagram.com/alexmslnnkv/" target="_blank" rel="noopener noreferrer"><span class="social-icon social-instagram" aria-hidden="true"></span>Instagram</a>
+        </nav>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="color-dialog" class="window desktop-dialog color-dialog" aria-labelledby="color-title">
+    <header class="titlebar">
+      <h2 id="color-title">Палитра</h2>
+      <form method="dialog"><button class="frame-button frame-close" aria-label="Закрыть палитру"><span class="glyph-close" aria-hidden="true"></span></button></form>
+    </header>
+    <div class="dialog-body color-fields">
+      <div class="color-preview" id="color-preview" aria-hidden="true"></div>
+      <label class="slider" for="color-hue"><span>Тон</span><input id="color-hue" type="range" min="0" max="359" value="0"></label>
+      <label class="slider" for="color-sat"><span>Насыщенность</span><input id="color-sat" type="range" min="0" max="100" value="100"></label>
+      <label class="slider" for="color-light"><span>Светлота</span><input id="color-light" type="range" min="0" max="100" value="50"></label>
+      <label class="color-code">HEX <input type="text" id="color-hex" maxlength="7" spellcheck="false" autocomplete="off"></label>
+      <div class="actions"><button type="button" class="button primary" id="color-apply">Применить</button></div>
+    </div>
+  </dialog>
+  <dialog id="blend-dialog" class="window desktop-dialog blend-dialog" aria-labelledby="blend-title">
+    <header class="titlebar">
+      <h2 id="blend-title">Режим наложения</h2>
+      <form method="dialog"><button class="frame-button frame-close" aria-label="Закрыть выбор наложения"><span class="glyph-close" aria-hidden="true"></span></button></form>
+    </header>
+    <div class="dialog-body blend-choices" id="blend-choices"></div>
+  </dialog>
+  <dialog id="save-photo-dialog" class="window desktop-dialog save-photo-dialog" aria-labelledby="save-photo-title">
+    <header class="titlebar">
+      <h2 id="save-photo-title">Сохранить фото</h2>
+      <form method="dialog"><button class="frame-button frame-close" aria-label="Закрыть сохранение фото"><span class="glyph-close" aria-hidden="true"></span></button></form>
+    </header>
+    <div class="dialog-body save-photo-body">
+      <img id="save-photo-preview" alt="Готовый коллаж">
+      <p id="save-photo-tip">Удерживайте изображение и выберите сохранение в «Фото».</p>
+      <div class="actions">
+        <button type="button" class="button primary" id="save-photo-file">Скачать файл</button>
+        <button type="button" class="button" id="share-gif" hidden></button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="idle-screen" aria-labelledby="idle-title">
+    <div class="idle-report">
+      <h2 id="idle-title">Nenesticker XP</h2>
+      <p data-idle="message"></p>
+      <p class="idle-code">NX-10 / DISPLAY_SYNC_LOST</p>
+      <p data-idle="diagnostics"></p>
+      <p data-idle="recovery"></p>
+      <p data-idle="hint"></p>
+    </div>
+    <div class="idle-interference" aria-hidden="true"></div>
+  </dialog>
+  <div class="crt" aria-hidden="true"></div>
+  <div class="cursor-echo" aria-hidden="true"></div>
+</body>
+</html>

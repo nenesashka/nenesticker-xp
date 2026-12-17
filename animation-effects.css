@@ -1,0 +1,11 @@
+.anim-effect { min-inline-size: 0; }
+.anim-effect .checkbox { gap: 5px; }
+.anim-controls { margin-block-start: 3px; }
+.controls .anim-controls .slider { grid-template-columns: minmax(75px, auto) minmax(0, 1fr) 40px; }
+.anim-targets { gap: 0 8px; }
+.anim-controls output { unicode-bidi: isolate; direction: ltr; }
+#format-menu button { min-height: 36px; touch-action: manipulation; }
+#anim-palette-hint { display:block; padding-inline-start:20px; margin-block-end:3px; }
+#anim-palette-hint[hidden], #anim-hue-control[hidden] { display:none; }
+.controls:has(#effects-tab[aria-selected="true"]):has(#anim-color:checked) { overflow:auto; }
+.controls:has(#effects-tab[aria-selected="true"]):has(#anim-color:checked) .control-content { zoom:1; }

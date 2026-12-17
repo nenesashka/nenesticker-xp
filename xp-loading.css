@@ -1,0 +1,55 @@
+.xp-wait-layer {
+  position: fixed;
+  z-index: 15;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #18366450;
+  pointer-events: none;
+  animation: xp-wait-show .001s .15s both;
+}
+.desktop-dialog.xp-wait-window {
+  position: relative;
+  margin: 0;
+  width: min(328px, calc(100% - 32px));
+}
+.xp-wait-layer[hidden], .xp-wait-portrait[hidden] { display: none; }
+.xp-wait-body {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  font-size: 13px;
+}
+.xp-wait-track {
+  position: relative;
+  display: block;
+  height: 14px;
+  overflow: hidden;
+  border: 1px solid #7d8290;
+  border-radius: 2px;
+  background: #fffefa;
+  box-shadow: inset 1px 1px #d7dbe3, 0 1px #fff;
+  direction: ltr;
+}
+.xp-wait-blocks {
+  position: absolute;
+  inset: 2px auto 2px 0;
+  width: 36px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 10px, #fffefa 10px 12px),
+    linear-gradient(#a5e88c, #5dbc50 50%, #278d3b);
+  animation: xp-wait-move 1.15s linear infinite;
+}
+.xp-wait-portrait {
+  position: absolute;
+  z-index: 4;
+  inset: auto 8px 8px;
+  pointer-events: none;
+  animation: xp-wait-show .001s .15s both;
+}
+.xp-wait-portrait .xp-wait-track { height: 10px; }
+@keyframes xp-wait-move { from { left: -36px; } to { left: 100%; } }
+@keyframes xp-wait-show { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .xp-wait-blocks { animation: none; left: calc(50% - 18px); }
+}
