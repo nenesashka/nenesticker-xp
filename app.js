@@ -138,6 +138,8 @@ function status(message) {
 let gifBusy=false;
 let pendingGif=null;
 let gifRevision=0;
+let gifWarmTimer;
+let gifJob=null;
 function setExportAvailable(available) {
   el('copy-image').disabled = !available || gifBusy;
   el('download').disabled = !available || gifBusy;
@@ -451,6 +453,7 @@ function drawOverlay() {
 function redraw() {
   gifRevision++;
   if (pendingGif) setPendingGif(null);
+  queueGifPreparation();
   cancelAnimationFrame(animation);
   animation = requestAnimationFrame(start => {
     if (!state.image) return;
@@ -1120,11 +1123,11 @@ function gifFilename(texts) {
   return 'nenesticker-xp-' + label + '-' + suffix + '.gif';
 }
 
-async function encodeGif() {
+async function renderGifFile(signal) {
   const {image,mask}=state;
   const cfg=settings(), frames=timeline(cfg.effects);
   const [width,height]=dimensionsFor(4000);
-  const {gifEncoder}=await import('./animated-gif.js?v=3');
+  const {gifEncoder}=await import('./animated-gif.js?v=4');
   const canvas=document.createElement('canvas');
   canvas.width=width;
   canvas.height=height;
@@ -1134,10 +1137,51 @@ async function encodeGif() {
   for (const frame of frames) {
     // Yield before every frame, including the first one, so the existing XP window can paint.
     await new Promise(resolve=>setTimeout(resolve,0));
+    if (signal?.aborted) throw new DOMException('GIF preparation cancelled','AbortError');
     render(canvas,image,mask,cfg,false,frame.ms);
     encoder.add(ctx.getImageData(0,0,canvas.width,canvas.height).data,frame.delay);
   }
-  return new File([encoder.finish()], gifFilename(cfg.texts.length ? cfg.texts : [cfg.words]), {type:'image/gif'});
+  return {blob:encoder.finish(),texts:cfg.texts.length ? cfg.texts : [cfg.words]};
+}
+
+function queueGifPreparation() {
+  clearTimeout(gifWarmTimer);
+  if (gifJob && gifJob.revision !== gifRevision) {
+    if (!gifJob.claimed) gifJob.controller.abort();
+    gifJob = null;
+  }
+  if (el('format').value !== 'GIF') {
+    if (gifJob && !gifJob.claimed) gifJob.controller.abort();
+    gifJob = null;
+    return;
+  }
+  if (!state.image || state.loading || gifBusy || gifJob || !navigator.share ||
+      !(isAppleMobile() || matchMedia('(pointer: coarse)').matches)) return;
+  gifWarmTimer = setTimeout(() => {
+    if (!gifBusy && !gifJob && state.image && !state.loading && el('format').value==='GIF') startGifJob();
+  },900);
+}
+
+function startGifJob() {
+  const job = {revision:gifRevision, controller:new AbortController(), claimed:false};
+  gifJob = job;
+  job.promise = renderGifFile(job.controller.signal).then(result => (job.result = result),error => {
+    if (gifJob===job) gifJob=null;
+    throw error;
+  });
+  // Preparation can be discarded if the editor changes before download.
+  job.promise.catch(()=>{});
+  return job;
+}
+
+function namedGif({blob,texts}) {
+  return new File([blob],gifFilename(texts),{type:'image/gif'});
+}
+
+async function encodeGif() {
+  const job = gifJob?.revision===gifRevision ? gifJob : startGifJob();
+  job.claimed = true;
+  return namedGif(job.result ?? await job.promise);
 }
 
 let copyFeedbackTimer;
@@ -1199,6 +1243,7 @@ function setPendingGif(file) {
 
 el('format').addEventListener('change', () => {
   if (pendingGif && el('format').value !== 'GIF') setPendingGif(null);
+  queueGifPreparation();
 });
 
 async function exportGif() {
@@ -1209,7 +1254,8 @@ async function exportGif() {
   setExportAvailable(true);
   const task = ready ? null : beginXpTask('Готовим файл…');
   try {
-    const file = ready || await encodeGif();
+    const warm = gifJob?.revision===revision ? gifJob.result : null;
+    const file = ready || (warm ? namedGif(warm) : await encodeGif());
     task?.end();
     const apple = isAppleMobile();
     const touch = apple || matchMedia('(pointer: coarse)').matches;

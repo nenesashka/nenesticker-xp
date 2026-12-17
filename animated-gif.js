@@ -115,16 +115,68 @@ function lzw(pixels) {
   return blocks;
 }
 
+// Draw only pixels whose decoded RGB differs from the preceding composited frame.
+function frameDelta(pixels,palette,previous,priorPalette,width,height) {
+  const change = new Uint8Array(pixels.length);
+  const used = new Uint8Array(256);
+  const equal = new Uint8Array(65536);
+  for (let a=0;a<256;a++) for (let b=0;b<256;b++) {
+    equal[(a<<8)|b] = Number(palette[a*3]===priorPalette[b*3] &&
+      palette[a*3+1]===priorPalette[b*3+1] && palette[a*3+2]===priorPalette[b*3+2]);
+  }
+  let x0=width,y0=height,x1=-1,y1=-1,count=0;
+  for(let y=0,i=0;y<height;y++) {
+    let left=width,right=-1;
+    for(let x=0;x<width;x++,i++) {
+      if(equal[(pixels[i]<<8)|previous[i]]) continue;
+      change[i]=1; used[pixels[i]]=1;
+      if(x<left)left=x;
+      right=x; count++;
+    }
+    if(right<0)continue;
+    if(y<y0)y0=y;
+    y1=y;
+    if(left<x0)x0=left;
+    if(right>x1)x1=right;
+  }
+  if(!count) return {same:true};
+  const w=x1-x0+1,h=y1-y0+1;
+  let transparent = count < w*h ? used.indexOf(0) : -1;
+  if (w===width && h===height && transparent<0) return null;
+  const delta=new Uint8Array(w*h);
+  for(let y=0,p=0;y<h;y++) {
+    let i=(y0+y)*width+x0;
+    for(let x=0;x<w;x++,i++,p++) delta[p]=transparent>=0&&!change[i]?transparent:pixels[i];
+  }
+  return {x:x0,y:y0,w,h,transparent,data:lzw(delta)};
+}
+
 export function gifEncoder(width,height,loop,selectedColors=[]) {
   const values=[...new Set(selectedColors.filter(c=>/^#[0-9a-f]{6}$/i.test(c)).map(c=>parseInt(c.slice(1),16)))].slice(0,16);
   const bytes = a=>Uint8Array.from(a);
   const chunks=[bytes([...text('GIF89a'),...word(width),...word(height),112,0,0])];
   if(loop) chunks.push(bytes([33,255,11,...text('NETSCAPE2.0'),3,1,0,0,0]));
+  let previous, priorPalette, control;
   return {
     add(rgba,delay) {
       const {palette,pixels}=quantize(rgba,values);
-      chunks.push(bytes([33,249,4,4,...word(Math.max(2,Math.round(delay/10))),0,0,
-        44,0,0,0,0,...word(width),...word(height),135]),palette,bytes([8]),lzw(pixels));
+      const duration=Math.max(2,Math.round(delay/10));
+      const delta=previous?frameDelta(pixels,palette,previous,priorPalette,width,height):null;
+      if(delta?.same && control) {
+        const total=(control[4]|control[5]<<8)+duration;
+        if(total<=65535) {
+          control.set(word(total),4);
+          return;
+        }
+      }
+      const full=lzw(pixels);
+      const chosen=delta?.data && delta.data.length<full.length ? delta : null;
+      const transparent=chosen?.transparent ?? -1;
+      control=bytes([33,249,4,transparent<0?4:5,...word(duration),Math.max(0,transparent),0]);
+      chunks.push(control,bytes([44,...word(chosen?.x??0),...word(chosen?.y??0),
+        ...word(chosen?.w??width),...word(chosen?.h??height),135]),palette,bytes([8]),chosen?.data??full);
+      previous=pixels;
+      priorPalette=palette;
     },
     finish() {return new Blob([...chunks,bytes([59])],{type:'image/gif'});}
   };
