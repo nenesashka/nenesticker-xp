@@ -1092,6 +1092,30 @@ el('copy-image').addEventListener('click', async () => {
   } finally { task.end(); }
 });
 
+const gifNameWords = ('ant arc ash bay bee bow bud cat dew dot elm fan fig fin fog fox gem hen hop ice ink jam jar jet key kit lap lid log map mug nut oak oat owl pad paw pea pen pie pin pod pup ray red rib rod row rye sea sky sun tea toe top urn van wax web yarn zest aero arch atom bark beam bell bird blue boat brew bulb calm card clay clip coal coat code coil cone cook cool cove cube dawn deer desk dome door dove drip drum duck dune dust echo edge fern leaf fire fish fizz flag foam fold font fund gale gate glow goat gold grin gust halo hare hawk haze herb hill hive hoof hoop iris jade jazz jolt jump kelp kite kiwi knot lace lake lamb lamp lane lark lava lens lime line lint lion loaf lock loft loop luck maze melt mint mist mode moon moss moth muse myth nave nest news node note nova opal oven palm pane park path peak pear peat pelt pine pink plum poem pond puff rain reed reef rice ring rise road robe rock roof root rope rose ruby rune rush sage sail salt sand seal seed silk silt sled snow sock soil song soot star stem stew surf swan taco tail tank teal tent tide tile tint toad toll tone tool town tray tree trim trio tune turf twig vase veil vest vine void walk wand wave weft west wick wind wing wish wood wool wren yawn yoga zinc zone').split(' ');
+const gifSuffixes = [...new Set(gifNameWords.filter(word => /^[a-z]{3,4}$/.test(word)))];
+let previousGifSuffix = '';
+
+function gifFilename(texts) {
+  const clean = texts.map(text => text.normalize('NFC')
+    .replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g,'-')
+    .replace(/\s+/gu,'-').replace(/-+/g,'-').replace(/^[.\-]+|[.\-]+$/g,''))
+    .filter(Boolean).join('-');
+  // Trim only when necessary to stay within common filename byte limits.
+  const encoder = new TextEncoder();
+  let label = '', size = 0;
+  for (const char of clean) {
+    size += encoder.encode(char).length;
+    if (size > 220) break;
+    label += char;
+  }
+  label = label.replace(/[.\-]+$/g,'') || 'swag';
+  const choices = gifSuffixes.filter(word => word !== previousGifSuffix);
+  const suffix = choices[Math.floor(Math.random()*choices.length)];
+  previousGifSuffix = suffix;
+  return 'nenesticker-xp-' + label + '-' + suffix + '.gif';
+}
+
 async function encodeGif() {
   const {image,mask}=state;
   const cfg=settings(), frames=timeline(cfg.effects);
@@ -1109,7 +1133,7 @@ async function encodeGif() {
     render(canvas,image,mask,cfg,false,frame.ms);
     encoder.add(ctx.getImageData(0,0,canvas.width,canvas.height).data,frame.delay);
   }
-  return new File([encoder.finish()], 'nenesticker-xp.gif', {type:'image/gif'});
+  return new File([encoder.finish()], gifFilename(cfg.texts.length ? cfg.texts : [cfg.words]), {type:'image/gif'});
 }
 
 let copyFeedbackTimer;
