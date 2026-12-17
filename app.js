@@ -136,6 +136,8 @@ function status(message) {
 }
 
 let gifBusy=false;
+let pendingGif=null;
+let gifRevision=0;
 function setExportAvailable(available) {
   el('copy-image').disabled = !available || gifBusy;
   el('download').disabled = !available || gifBusy;
@@ -447,6 +449,8 @@ function drawOverlay() {
 }
 
 function redraw() {
+  gifRevision++;
+  if (pendingGif) setPendingGif(null);
   cancelAnimationFrame(animation);
   animation = requestAnimationFrame(start => {
     if (!state.image) return;
@@ -1184,27 +1188,51 @@ async function copyGif() {
   }
 }
 
+function setPendingGif(file) {
+  pendingGif = file;
+  const button = el('download');
+  const label = file ? localized('Save GIF','Сохранить GIF') : t('Скачать');
+  button.querySelector('.download-label').textContent = label;
+  button.setAttribute('aria-label', label);
+  button.title = label;
+}
+
+el('format').addEventListener('change', () => {
+  if (pendingGif && el('format').value !== 'GIF') setPendingGif(null);
+});
+
 async function exportGif() {
+  const ready = pendingGif;
+  if (ready) setPendingGif(null);
+  const revision = gifRevision;
   gifBusy = true;
   setExportAvailable(true);
-  const task=beginXpTask('Готовим файл…');
+  const task = ready ? null : beginXpTask('Готовим файл…');
   try {
-    const file = await encodeGif();
-    task.end();
-    const apple=isAppleMobile();
-    const touch=apple || matchMedia('(pointer: coarse)').matches;
-    // Encoding can outlive the click on some phones. In that case the existing
-    // save dialog gets a fresh gesture for the system's native Photos action.
-    if (touch && navigator.userActivation?.isActive!==false && await shareGif(file)) return;
-    if (apple || (touch && canShareGif(file))) showSavePhoto(file);
-    else downloadFile(file,file.name);
+    const file = ready || await encodeGif();
+    task?.end();
+    const apple = isAppleMobile();
+    const touch = apple || matchMedia('(pointer: coarse)').matches;
+
+    if (touch && canShareGif(file)) {
+      // A prepared GIF reaches navigator.share immediately on the new tap.
+      if ((ready || navigator.userActivation?.isActive !== false) && await shareGif(file)) return;
+      if (!ready && revision === gifRevision && el('format').value === 'GIF') {
+        setPendingGif(file);
+        status(localized('GIF ready. Tap “Save GIF” to open the system menu.',
+          'GIF готов. Нажми «Сохранить GIF», чтобы открыть системное меню.'));
+        return;
+      }
+    }
+
+    downloadFile(file,file.name);
   } catch {
     sound('error');
     status('Не удалось сохранить файл. Попробуйте другой формат.');
   } finally {
     gifBusy=false;
     setExportAvailable(Boolean(state.image) && !state.loading);
-    task.end();
+    task?.end();
   }
 }
 
