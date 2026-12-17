@@ -72,17 +72,18 @@ function quantize(rgba, reserved) {
   return {palette,pixels};
 }
 
-function lzw(pixels) {
+function lzw(pixels,minSize=8) {
+  const clear=1<<minSize, end=clear+1;
   const table=new Int16Array(4096*256);
   const touched=new Int32Array(4096);
-  let entries=0, width=9, next=258, accumulator=0, bits=0, used=0;
+  let entries=0, width=minSize+1, next=end+1, accumulator=0, bits=0, used=0;
   const output=new Uint8Array(pixels.length*2+32);
   function put(code) {
     accumulator |= code << bits;
     bits+=width;
     while(bits>=8) { output[used++]=accumulator & 255; accumulator>>>=8; bits-=8; }
   }
-  put(256);
+  put(clear);
   let prefix=pixels[0];
   for(let i=1;i<pixels.length;i++) {
     const value=pixels[i], key=prefix*256+value, match=table[key];
@@ -93,15 +94,15 @@ function lzw(pixels) {
       table[key]=next++;
       touched[entries++]=key;
     } else {
-      put(256);
+      put(clear);
       for(let j=0;j<entries;j++) table[touched[j]]=0;
-      entries=0; next=258; width=9;
+      entries=0; next=end+1; width=minSize+1;
     }
     prefix=value;
   }
   put(prefix);
   if(next===1<<width && width<12) width++;
-  put(257);
+  put(end);
   if(bits) output[used++]=accumulator & 255;
   // Container sub-blocks are each at most 255 bytes.
   const blocks=new Uint8Array(used+Math.ceil(used/255)+1);
@@ -148,7 +149,26 @@ function frameDelta(pixels,palette,previous,priorPalette,width,height) {
     let i=(y0+y)*width+x0;
     for(let x=0;x<w;x++,i++,p++) delta[p]=transparent>=0&&!change[i]?transparent:pixels[i];
   }
-  return {x:x0,y:y0,w,h,transparent,data:lzw(delta)};
+  return {x:x0,y:y0,w,h,...frameCodes(delta,palette,transparent)};
+}
+
+// Palette compaction is a lossless relabeling of indices for this frame.
+function frameCodes(pixels,palette,transparent=-1) {
+  const remap=new Int16Array(256).fill(-1);
+  const reverse=[];
+  for(const index of pixels) if(remap[index]<0) {
+    remap[index]=reverse.length;
+    reverse.push(index);
+  }
+  const size=Math.max(2,Math.ceil(Math.log2(reverse.length)));
+  if(size>=8) return {palette,size:8,transparent,data:lzw(pixels)};
+  const map=new Uint8Array(3*(1<<size)), packed=new Uint8Array(pixels.length);
+  for(let i=0;i<reverse.length;i++) {
+    const source=reverse[i]*3;
+    map.set(palette.subarray(source,source+3),i*3);
+  }
+  for(let i=0;i<pixels.length;i++) packed[i]=remap[pixels[i]];
+  return {palette:map,size,transparent:transparent<0?-1:remap[transparent],data:lzw(packed,size)};
 }
 
 export function gifEncoder(width,height,loop,selectedColors=[]) {
@@ -169,12 +189,13 @@ export function gifEncoder(width,height,loop,selectedColors=[]) {
           return;
         }
       }
-      const full=lzw(pixels);
-      const chosen=delta?.data && delta.data.length<full.length ? delta : null;
-      const transparent=chosen?.transparent ?? -1;
+      const full=frameCodes(pixels,palette);
+      const cost = f=>f.palette.length+f.data.length;
+      const chosen=delta?.data && cost(delta)<cost(full) ? delta : full;
+      const transparent=chosen.transparent;
       control=bytes([33,249,4,transparent<0?4:5,...word(duration),Math.max(0,transparent),0]);
       chunks.push(control,bytes([44,...word(chosen?.x??0),...word(chosen?.y??0),
-        ...word(chosen?.w??width),...word(chosen?.h??height),135]),palette,bytes([8]),chosen?.data??full);
+        ...word(chosen?.w??width),...word(chosen?.h??height),128|(chosen.size-1)]),chosen.palette,bytes([chosen.size]),chosen.data);
       previous=pixels;
       priorPalette=palette;
     },

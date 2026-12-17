@@ -136,13 +136,13 @@ function status(message) {
 }
 
 let gifBusy=false;
-let pendingGif=null;
 let gifRevision=0;
 let gifWarmTimer;
 let gifJob=null;
+let gifWarmFailure=-1;
 function setExportAvailable(available) {
   el('copy-image').disabled = !available || gifBusy;
-  el('download').disabled = !available || gifBusy;
+  syncGifDownload(available);
 }
 
 function setControls(values) {
@@ -452,7 +452,6 @@ function drawOverlay() {
 
 function redraw() {
   gifRevision++;
-  if (pendingGif) setPendingGif(null);
   queueGifPreparation();
   cancelAnimationFrame(animation);
   animation = requestAnimationFrame(start => {
@@ -1127,7 +1126,7 @@ async function renderGifFile(signal) {
   const {image,mask}=state;
   const cfg=settings(), frames=timeline(cfg.effects);
   const [width,height]=dimensionsFor(4000);
-  const {gifEncoder}=await import('./animated-gif.js?v=4');
+  const {gifEncoder}=await import('./animated-gif.js?v=5');
   const canvas=document.createElement('canvas');
   canvas.width=width;
   canvas.height=height;
@@ -1144,32 +1143,52 @@ async function renderGifFile(signal) {
   return {blob:encoder.finish(),texts:cfg.texts.length ? cfg.texts : [cfg.words]};
 }
 
+function needsPreparedGif() {
+  return el('format').value==='GIF' && Boolean(navigator.share) &&
+    (isAppleMobile() || matchMedia('(pointer: coarse)').matches);
+}
+
+function syncGifDownload(available = Boolean(state.image) && !state.loading) {
+  const button = el('download');
+  const preparing = available && needsPreparedGif() &&
+    gifWarmFailure!==gifRevision && !(gifJob?.revision===gifRevision && gifJob.result);
+  const label = preparing ? localized('Preparing…','Готовим…') : t('Скачать');
+  button.disabled = !available || gifBusy || preparing;
+  button.querySelector('.download-label').textContent = label;
+  button.setAttribute('aria-label', label);
+  button.title = label;
+}
+
 function queueGifPreparation() {
   clearTimeout(gifWarmTimer);
-  if (gifJob && gifJob.revision !== gifRevision) {
+  const current = el('format').value==='GIF';
+  if (gifJob && (!current || gifJob.revision!==gifRevision)) {
     if (!gifJob.claimed) gifJob.controller.abort();
     gifJob = null;
   }
-  if (el('format').value !== 'GIF') {
-    if (gifJob && !gifJob.claimed) gifJob.controller.abort();
-    gifJob = null;
-    return;
-  }
-  if (!state.image || state.loading || gifBusy || gifJob || !navigator.share ||
-      !(isAppleMobile() || matchMedia('(pointer: coarse)').matches)) return;
+  syncGifDownload();
+  if (!needsPreparedGif() || !state.image || state.loading || gifBusy ||
+      gifJob || gifWarmFailure===gifRevision) return;
   gifWarmTimer = setTimeout(() => {
-    if (!gifBusy && !gifJob && state.image && !state.loading && el('format').value==='GIF') startGifJob();
-  },900);
+    if (!gifBusy && !gifJob && state.image && !state.loading && needsPreparedGif()) startGifJob();
+  },300);
 }
 
 function startGifJob() {
   const job = {revision:gifRevision, controller:new AbortController(), claimed:false};
   gifJob = job;
-  job.promise = renderGifFile(job.controller.signal).then(result => (job.result = result),error => {
-    if (gifJob===job) gifJob=null;
+  job.promise = renderGifFile(job.controller.signal).then(result => {
+    job.result = result;
+    if (gifJob===job) syncGifDownload();
+    return result;
+  },error => {
+    if (gifJob===job) {
+      gifJob = null;
+      gifWarmFailure = gifRevision;
+      syncGifDownload();
+    }
     throw error;
   });
-  // Preparation can be discarded if the editor changes before download.
   job.promise.catch(()=>{});
   return job;
 }
@@ -1232,45 +1251,21 @@ async function copyGif() {
   }
 }
 
-function setPendingGif(file) {
-  pendingGif = file;
-  const button = el('download');
-  const label = file ? localized('Save GIF','Сохранить GIF') : t('Скачать');
-  button.querySelector('.download-label').textContent = label;
-  button.setAttribute('aria-label', label);
-  button.title = label;
-}
-
-el('format').addEventListener('change', () => {
-  if (pendingGif && el('format').value !== 'GIF') setPendingGif(null);
-  queueGifPreparation();
-});
+el('format').addEventListener('change', queueGifPreparation);
+document.addEventListener(languageEvent, () => queueMicrotask(() => syncGifDownload()));
 
 async function exportGif() {
-  const ready = pendingGif;
-  if (ready) setPendingGif(null);
-  const revision = gifRevision;
+  const share = needsPreparedGif();
+  const prepared = gifJob?.revision===gifRevision ? gifJob.result : null;
   gifBusy = true;
   setExportAvailable(true);
-  const task = ready ? null : beginXpTask('Готовим файл…');
+  const task = prepared ? null : beginXpTask('Готовим файл…');
   try {
-    const warm = gifJob?.revision===revision ? gifJob.result : null;
-    const file = ready || (warm ? namedGif(warm) : await encodeGif());
+    const file = prepared ? namedGif(prepared) : await encodeGif();
     task?.end();
-    const apple = isAppleMobile();
-    const touch = apple || matchMedia('(pointer: coarse)').matches;
-
-    if (touch && canShareGif(file)) {
-      // A prepared GIF reaches navigator.share immediately on the new tap.
-      if ((ready || navigator.userActivation?.isActive !== false) && await shareGif(file)) return;
-      if (!ready && revision === gifRevision && el('format').value === 'GIF') {
-        setPendingGif(file);
-        status(localized('GIF ready. Tap “Save GIF” to open the system menu.',
-          'GIF готов. Нажми «Сохранить GIF», чтобы открыть системное меню.'));
-        return;
-      }
-    }
-
+    // In share-capable mobile browsers the prepared file is sent directly
+    // during the only tap, before Safari's activation can expire.
+    if (share && canShareGif(file) && await shareGif(file)) return;
     downloadFile(file,file.name);
   } catch {
     sound('error');
