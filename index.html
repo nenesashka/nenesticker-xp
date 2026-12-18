@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="./desktop.css">
   <link rel="stylesheet" href="./polish.css?v=tray-1">
   <link rel="stylesheet" href="./retro.css">
-  <link rel="stylesheet" href="./fit.css?v=split-2">
+  <link rel="stylesheet" href="./fit.css?v=ai-mark-1">
   <link rel="stylesheet" href="./mix.css?v=gallery-3">
   <link rel="stylesheet" href="./xp-loading.css?v=2">
   <link rel="stylesheet" href="./animation-effects.css?v=2">
@@ -41,7 +41,7 @@
     }, {once: true});
   </script>
   <script type="module" src="./i18n.js?v=xp-ops-1"></script>
-  <script type="module" src="./app.js?v=gif-native-share-3"></script>
+  <script type="module" src="./app.js?v=gif-safe-export-1"></script>
   <script type="module" src="./desktop.js?v=xp-ops-1"></script>
   <script type="module" src="./sounds.js?v=xp-ops-1"></script>
   <script type="module" src="./retro.js?v=2"></script>
@@ -332,9 +332,12 @@
       <form method="dialog"><button class="frame-button frame-close" aria-label="Закрыть сведения" title="Закрыть сведения"><span class="glyph-close" aria-hidden="true"></span></button></form>
     </header>
     <div class="dialog-body about-content identity">
-      <button type="button" class="portrait-frame" id="portrait-loop" aria-label="Воспроизвести видео" autofocus>
+      <button type="button" class="portrait-frame" id="portrait-loop" aria-label="Воспроизвести видео" aria-describedby="portrait-ai-label" autofocus>
         <video id="profile-video" src="./assets/profile-loop.mp4?v=seamless" preload="none" muted loop playsinline aria-hidden="true"></video>
         <canvas id="profile-pixels" width="112" height="126" aria-hidden="true"></canvas>
+        <span id="portrait-ai-label" class="portrait-ai-label">
+          <span lang="ru">Создано ИИ</span><span lang="en">AI-generated</span><span lang="es">Generado por IA</span><span lang="fr">Généré par IA</span><span lang="uk">Створено ШІ</span><span lang="ja">AI生成</span><span lang="zh">AI 生成</span><span lang="ko">AI 생성</span><span lang="de">KI-generiert</span><span lang="ar">مولّد بالذكاء الاصطناعي</span>
+        </span>
         <span class="xp-wait-portrait" id="xp-wait-portrait" aria-hidden="true" hidden>
           <span class="xp-wait-track"><span class="xp-wait-blocks"></span></span>
         </span>

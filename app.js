@@ -2,6 +2,7 @@ import {t, languageEvent} from './i18n.js?v=xp-ops-1';
 import {beginXpTask, finishStartup} from './xp-loading.js?v=1';
 import {MASK_SIDE, render} from './render.js?v=animation-2';
 import {frameKey, hasAnimation, timeline} from './animation-effects.js?v=2';
+import {gifDimensions} from './gif-export-limits.js?v=1';
 import {updateAnimationLabels} from './animation-labels.js?v=2';
 import {createHistory} from './history.js';
 import {createManual} from './manual.js?v=xp-ops-1';
@@ -136,6 +137,7 @@ function status(message) {
 }
 
 let gifBusy=false;
+let gifRendering=0;
 let gifRevision=0;
 let gifWarmTimer;
 let gifJob=null;
@@ -469,7 +471,7 @@ function redraw() {
     function next(now) {
       if (editor.hidden || tools.open || board.classList.contains('manual-mode')) return;
       const ms=now-start, key=frameKey(cfg.effects,ms).join(',');
-      if (key!==last) { paint(ms); last=key; }
+      if (!gifRendering && key!==last) { paint(ms); last=key; }
       animation=requestAnimationFrame(next);
     }
     animation=requestAnimationFrame(next);
@@ -616,8 +618,7 @@ async function loadImage(url, source = null, preset = null) {
   el('art').style.setProperty('--art-ratio',preview.width / preview.height);
   preview.hidden = false;
   el('original').disabled = false;
-  const [w,h] = dimensionsFor(4000);
-  el('dimensions').textContent = w + ' × ' + h + ' px';
+  syncExportDimensions();
   photoTask?.label('Ищем главный объект…');
   redraw();
   if (savedMask) useMask(savedMask);
@@ -1122,30 +1123,71 @@ function gifFilename(texts) {
   return 'nenesticker-xp-' + label + '-' + suffix + '.gif';
 }
 
+function mobileExport() {
+  return isAppleMobile() || matchMedia('(pointer: coarse)').matches || matchMedia('(max-width:740px)').matches;
+}
+
+function plannedGifDimensions(image, frames, retryScale = 1) {
+  return gifDimensions(image.naturalWidth,image.naturalHeight,frames.length,mobileExport(),retryScale);
+}
+
+function syncExportDimensions() {
+  if (!state.image) return;
+  const gif = el('format').value==='GIF';
+  const ready = gif && gifJob?.revision===gifRevision ? gifJob.result : null;
+  const [w,h] = gif
+    ? (ready ? [ready.width,ready.height] : plannedGifDimensions(state.image,timeline(readEffects())))
+    : dimensionsFor(4000);
+  el('dimensions').textContent = w + ' × ' + h + ' px';
+}
+
 async function renderGifFile(signal) {
   const {image,mask}=state;
   const cfg=settings(), frames=timeline(cfg.effects);
-  const [width,height]=dimensionsFor(4000);
   const {gifEncoder}=await import('./animated-gif.js?v=5');
-  const canvas=document.createElement('canvas');
-  canvas.width=width;
-  canvas.height=height;
-  const encoder=gifEncoder(canvas.width,canvas.height,frames.length>1,
-    cfg.effects.color && !cfg.effects.palette ? [] : [...cfg.inks,...cfg.letters]);
-  const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  for (const frame of frames) {
-    // Yield before every frame, including the first one, so the existing XP window can paint.
-    await new Promise(resolve=>setTimeout(resolve,0));
+  const checkCancelled = () => {
     if (signal?.aborted) throw new DOMException('GIF preparation cancelled','AbortError');
-    render(canvas,image,mask,cfg,false,frame.ms);
-    encoder.add(ctx.getImageData(0,0,canvas.width,canvas.height).data,frame.delay);
+  };
+  async function attempt(retryScale) {
+    checkCancelled();
+    const [width,height]=plannedGifDimensions(image,frames,retryScale);
+    const canvas=document.createElement('canvas');
+    canvas.width=width;
+    canvas.height=height;
+    try {
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      if (!ctx) throw new Error('Canvas unavailable');
+      const encoder=gifEncoder(width,height,frames.length>1,
+        cfg.effects.color && !cfg.effects.palette ? [] : [...cfg.inks,...cfg.letters]);
+      for (const frame of frames) {
+        // Yield between frames so progress and cancellation remain responsive.
+        await new Promise(resolve=>setTimeout(resolve,0));
+        checkCancelled();
+        render(canvas,image,mask,cfg,false,frame.ms);
+        encoder.add(ctx.getImageData(0,0,width,height).data,frame.delay);
+      }
+      checkCancelled();
+      const blob=encoder.finish();
+      if (blob.size < 14) throw new Error('Empty GIF');
+      return {blob,width,height,texts:cfg.texts.length ? cfg.texts : [cfg.words]};
+    } finally {
+      // Release the potentially large export backing store immediately.
+      canvas.width=canvas.height=1;
+    }
   }
-  return {blob:encoder.finish(),texts:cfg.texts.length ? cfg.texts : [cfg.words]};
+  gifRendering++;
+  try {
+    try { return await attempt(1); }
+    catch (error) {
+      checkCancelled();
+      if (error.name==='AbortError') throw error;
+      return await attempt(.65);
+    }
+  } finally { gifRendering--; }
 }
 
 function needsPreparedGif() {
-  return el('format').value==='GIF' && Boolean(navigator.share) &&
-    (isAppleMobile() || matchMedia('(pointer: coarse)').matches);
+  return el('format').value==='GIF' && Boolean(navigator.share) && mobileExport();
 }
 
 function syncGifDownload(available = Boolean(state.image) && !state.loading) {
@@ -1153,7 +1195,9 @@ function syncGifDownload(available = Boolean(state.image) && !state.loading) {
   const preparing = available && needsPreparedGif() &&
     gifWarmFailure!==gifRevision && !(gifJob?.revision===gifRevision && gifJob.result);
   const label = preparing ? localized('Preparing…','Готовим…') : t('Скачать');
-  button.disabled = !available || gifBusy || preparing;
+  // A tap may claim an in-progress job; never force users to wait for background pre-render.
+  button.disabled = !available || gifBusy;
+  syncExportDimensions();
   button.querySelector('.download-label').textContent = label;
   button.setAttribute('aria-label', label);
   button.title = label;
@@ -1171,7 +1215,7 @@ function queueGifPreparation() {
       gifJob || gifWarmFailure===gifRevision) return;
   gifWarmTimer = setTimeout(() => {
     if (!gifBusy && !gifJob && state.image && !state.loading && needsPreparedGif()) startGifJob();
-  },300);
+  },600);
 }
 
 function startGifJob() {
@@ -1252,6 +1296,10 @@ async function copyGif() {
 }
 
 el('format').addEventListener('change', queueGifPreparation);
+matchMedia('(max-width:740px)').addEventListener('change', () => {
+  gifRevision++;
+  queueGifPreparation();
+});
 document.addEventListener(languageEvent, () => queueMicrotask(() => syncGifDownload()));
 
 async function exportGif() {
@@ -1263,10 +1311,11 @@ async function exportGif() {
   try {
     const file = prepared ? namedGif(prepared) : await encodeGif();
     task?.end();
-    // In share-capable mobile browsers the prepared file is sent directly
-    // during the only tap, before Safari's activation can expire.
-    if (share && canShareGif(file) && await shareGif(file)) return;
-    downloadFile(file,file.name);
+    // Native sharing needs a fresh tap. If encoding was asynchronous or sharing
+    // is unsupported, the preview offers a reliable Download / Share gesture.
+    if (share && prepared && canShareGif(file) && await shareGif(file)) return;
+    if (mobileExport()) showSavePhoto(file);
+    else downloadFile(file,file.name);
   } catch {
     sound('error');
     status('Не удалось сохранить файл. Попробуйте другой формат.');

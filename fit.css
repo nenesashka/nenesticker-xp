@@ -55,6 +55,24 @@
   background:repeating-linear-gradient(0deg,#17263b54 0 1px,transparent 1px 3px),linear-gradient(135deg,#827cf979,transparent 60%);
   mix-blend-mode:multiply;
 }
+.portrait-ai-label {
+  position:absolute; z-index:4; left:5px; bottom:5px; max-width:calc(100% - 10px);
+  padding:3px 5px; border:1px solid #b6c8dc; border-radius:2px;
+  color:#fff; background:#142a49e8; font:600 10px/1.2 Tahoma,Arial,sans-serif;
+  text-align:left; pointer-events:none; overflow-wrap:anywhere; box-shadow:inset 0 1px #ffffff38;
+}
+.portrait-ai-label > span { display:none; }
+html[lang="ru"] .portrait-ai-label [lang="ru"],
+html[lang="en"] .portrait-ai-label [lang="en"],
+html[lang="es"] .portrait-ai-label [lang="es"],
+html[lang="fr"] .portrait-ai-label [lang="fr"],
+html[lang="uk"] .portrait-ai-label [lang="uk"],
+html[lang="ja"] .portrait-ai-label [lang="ja"],
+html[lang="zh"] .portrait-ai-label [lang="zh"],
+html[lang="ko"] .portrait-ai-label [lang="ko"],
+html[lang="de"] .portrait-ai-label [lang="de"],
+html[lang="ar"] .portrait-ai-label [lang="ar"] { display:inline; }
+html[lang="ar"] .portrait-ai-label { direction:rtl; text-align:right; }
 .identity-info { align-self:center; min-width:0; }
 .identity-name { display:block; font-size:clamp(19px,4.7vw,32px); line-height:.97; color:#14396b; padding-bottom:8px; }
 .identity p { font-size:clamp(11px,3vw,13px); line-height:1.28; }
